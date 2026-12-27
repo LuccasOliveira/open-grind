@@ -49,7 +49,19 @@ function releaseVersionName() {
 }
 
 function versionName() {
-	if (process.env.OPEN_GRIND_SCREENSHOTS !== "1") return releaseVersionName();
+	if (process.env.OPEN_GRIND_SCREENSHOTS !== "1") {
+		if (process.env.OPEN_GRIND_WEB === "1") {
+			try {
+				return releaseVersionName();
+			} catch {
+				const projectVersion = JSON.parse(
+					readFileSync(path.join(root, "package.json"), "utf-8"),
+				).version;
+				return `OpenGrind/${projectVersion}`;
+			}
+		}
+		return releaseVersionName();
+	}
 	if (process.env.OPEN_GRIND_DEMO !== "1") {
 		throw new Error(
 			"OPEN_GRIND_SCREENSHOTS=1 only builds the demo, so it needs OPEN_GRIND_DEMO=1",
@@ -68,6 +80,38 @@ const releaseTreeShakesDemo = {
 	},
 };
 
+const webShimAliases =
+	process.env.OPEN_GRIND_WEB === "1"
+		? {
+				"@tauri-apps/api/core": path.join(root, "src/lib/web-shim/core.ts"),
+				"@tauri-apps/api/event": path.join(root, "src/lib/web-shim/event.ts"),
+				"@tauri-apps/api/app": path.join(root, "src/lib/web-shim/app.ts"),
+				"@tauri-apps/api/menu": path.join(root, "src/lib/web-shim/menu.ts"),
+				"@tauri-apps/api/webview": path.join(
+					root,
+					"src/lib/web-shim/webview.ts",
+				),
+				"@tauri-apps/api/window": path.join(root, "src/lib/web-shim/window.ts"),
+				"@tauri-apps/plugin-clipboard-manager": path.join(
+					root,
+					"src/lib/web-shim/plugins.ts",
+				),
+				"@tauri-apps/plugin-os": path.join(root, "src/lib/web-shim/plugins.ts"),
+				"@tauri-apps/plugin-opener": path.join(
+					root,
+					"src/lib/web-shim/plugins.ts",
+				),
+				"@tauri-apps/plugin-dialog": path.join(
+					root,
+					"src/lib/web-shim/plugins.ts",
+				),
+				"@tauri-apps/plugin-geolocation": path.join(
+					root,
+					"src/lib/web-shim/plugins.ts",
+				),
+			}
+		: {};
+
 // https://vite.dev/config/
 export default defineConfig(async ({ command }) => ({
 	plugins: [
@@ -81,7 +125,7 @@ export default defineConfig(async ({ command }) => ({
 		releaseTreeShakesDemo,
 	],
 	resolve: {
-		alias: { $layout: path.join(root, "src/layout.css") },
+		alias: { $layout: path.join(root, "src/layout.css"), ...webShimAliases },
 		...(process.env.VITEST ? { conditions: ["browser"] } : {}),
 	},
 
@@ -134,6 +178,19 @@ export default defineConfig(async ({ command }) => ({
 			// 3. tell Vite to ignore watching `src-tauri`
 			ignored: ["**/src-tauri/**"],
 		},
+		...(process.env.OPEN_GRIND_WEB === "1"
+			? {
+					proxy: {
+						"/api": {
+							target: process.env.OPEN_GRIND_WEB_API ?? "http://127.0.0.1:8080",
+							ws: true,
+						},
+						"/media": {
+							target: process.env.OPEN_GRIND_WEB_API ?? "http://127.0.0.1:8080",
+						},
+					},
+				}
+			: {}),
 		fs: {
 			allow: [
 				searchForWorkspaceRoot(process.cwd()),

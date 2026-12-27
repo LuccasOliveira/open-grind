@@ -19,6 +19,7 @@ members = [
 	"crates/push-store",
 	"crates/relay-protocol",
 	"crates/release-signature",
+	"crates/web-server",
 ]
 
 [lib]

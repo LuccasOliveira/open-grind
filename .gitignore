@@ -25,6 +25,7 @@ keystore.properties
 /coverage
 /i18n-screenshots/
 /.updater-dev/
+/.web-data/
 /e2e/updater/.state/
 /e2e/ios/build/
 /e2e/ios/OpenGrindUITests.xcodeproj/

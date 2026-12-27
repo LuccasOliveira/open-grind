@@ -33,7 +33,8 @@ export function proxyMediaUrl(
 export function isProxiedMediaUrl(url: URL): boolean {
 	return (
 		url.protocol === `${MEDIA_SCHEME}:` ||
-		url.hostname === `${MEDIA_SCHEME}.localhost`
+		url.hostname === `${MEDIA_SCHEME}.localhost` ||
+		url.pathname.startsWith("/media/")
 	);
 }
 
